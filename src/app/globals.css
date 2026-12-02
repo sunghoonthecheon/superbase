@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+:root { color-scheme: light; }
+body { margin: 0; background: #fafafa; color: #171717; font-family: Arial, 'Apple SD Gothic Neo', sans-serif; }
+::selection { background: #d1ff58; color: #171717; }
+a { text-underline-offset: 0.2em; }
+:focus-visible { outline: 2px solid #171717; outline-offset: 5px; }
+.project-body > * + * { margin-top: 1.25rem; }
+.project-body h2 { margin-top: 2rem; font-size: 1.75rem; font-weight: 600; }
+.project-body h3 { font-size: 1.25rem; font-weight: 600; }
+.project-body p { line-height: 1.8; }
+.project-body a { text-decoration: underline; }
+.project-body ul { padding-left: 1.5rem; list-style: disc; }
+.project-body ol { padding-left: 1.5rem; list-style: decimal; }
+.project-body img { max-width: 100%; height: auto; }

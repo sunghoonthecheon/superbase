@@ -1,0 +1,1 @@
+-- No application seed data. Portfolio content is managed by Keystatic in Git.

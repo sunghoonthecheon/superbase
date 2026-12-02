@@ -1,0 +1,59 @@
+{
+  "name": "graphic-designer-portfolio",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev --webpack --hostname 127.0.0.1",
+    "build": "pnpm cms:importmap && next build --webpack",
+    "start": "next start --hostname 127.0.0.1",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "next typegen && tsc --noEmit",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:status": "supabase status",
+    "db:reset": "supabase db reset",
+    "db:link": "supabase link --project-ref xmftoqesrlzihifymjxg",
+    "db:push": "supabase db push --dry-run",
+    "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
+    "vercel:link": "vercel link",
+    "vercel:env": "vercel env pull .env.vercel.local",
+    "payload": "node --env-file-if-exists=.env.local node_modules/payload/bin.js",
+    "cms:types": "pnpm payload generate:types",
+    "cms:importmap": "pnpm payload generate:importmap",
+    "cms:migrate:create": "pnpm payload migrate:create",
+    "cms:migrate": "PAYLOAD_MIGRATING=true pnpm payload migrate"
+  },
+  "dependencies": {
+    "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/storage-s3": "3.94.2",
+    "@supabase/supabase-js": "2.120.0",
+    "graphql": "16.15.0",
+    "next": "16.4.6",
+    "payload": "3.94.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
+    "supabase": "3.4.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vercel": "68.0.0"
+  },
+  "type": "module"
+}

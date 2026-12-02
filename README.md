@@ -1,112 +1,100 @@
 # Graphic Designer Portfolio
 
-Next.js + Supabase + Vercel + Keystatic 기반의 그래픽 디자이너 포트폴리오 개발 환경입니다. 현재 화면은 개발용 기본 화면이며, 실제 시각 디자인과 작품 콘텐츠는 이후 작업합니다.
+Next.js + Payload CMS + Supabase + Vercel 기반 포트폴리오 개발 환경입니다. CMS는 Payload 3으로 전환했으며 Keystatic 경로와 의존성은 제거했습니다. 공개 화면은 이후 시각 디자인을 진행할 기본 화면입니다.
 
 ## 시작하기
 
-Node.js 24와 package.json의 pnpm 버전을 사용합니다.
+Node.js 24.22.3 이상(24.x)과 pnpm 11.25.0을 사용합니다.
 
 ```sh
 pnpm install --frozen-lockfile
-cp .env.example .env.local # .env.local이 이미 있으면 덮어쓰지 마세요.
+# 새 checkout에서만 복사하고 비밀 값을 채우세요. 기존 .env.local을 덮어쓰지 마세요.
+cp .env.example .env.local
 pnpm dev
 ```
 
 - 공개 사이트: http://127.0.0.1:3000
-- 콘텐츠 편집: http://127.0.0.1:3000/keystatic
+- Payload 관리자: http://127.0.0.1:3000/admin
 - 검사: `pnpm check`
 - 프로덕션 빌드 / 실행: `pnpm build` / `pnpm start`
 
-Supabase 키가 없어도 공개 페이지와 로컬 CMS는 실행됩니다. 이 작업 폴더에는 연결된 프로젝트의 publishable key를 `.env.local`에 설정했으며 해당 파일은 Git에서 제외됩니다.
+이 작업 폴더의 `.env.local`에는 CMS 전용 DB 연결과 Payload secret을 설정했습니다. Git에 포함되지 않습니다. DB 설정이 없는 CI/Preview는 기본 소개 화면을 제공하고 CMS API는 비활성화합니다. 실제로 설정된 DB의 연결 실패는 오류로 처리합니다.
 
-## 구성과 콘텐츠
+## 데이터와 편집
 
-| 구성 요소 | 역할 |
+| 구성 | 역할 |
 | --- | --- |
-| Next.js App Router + TypeScript | 공개 포트폴리오 및 CMS API |
-| Tailwind CSS | 브랜드에 맞춘 컴포넌트 스타일 |
-| Keystatic | 디자이너 소개와 프로젝트 편집 |
-| GitHub | 코드, 콘텐츠 이력, CI |
-| Supabase Storage | 공개용 대용량 이미지 |
-| Vercel | GitHub 연동 빌드와 Preview / Production |
+| Next.js App Router | 공개 페이지, Payload 관리자 및 REST API |
+| Payload CMS | Projects, Media, Users와 Site 소개 관리 |
+| Supabase PostgreSQL | 별도 payload 스키마에 콘텐츠·관리자 인증 정보 저장 |
+| Supabase Storage | portfolio-media 공개 이미지 버킷 |
+| GitHub | 코드와 DB 마이그레이션 이력, CI |
+| Vercel | Node.js 서버 및 GitHub 자동 배포 |
 
-`content/site.json`은 소개, `content/projects/*.mdoc`은 프로젝트입니다. CMS에서 이름·요약·연도·분야·이미지·상세 본문을 편집할 수 있습니다. 프로젝트의 **공개**를 선택해야 목록과 상세 페이지에 나타납니다. `getting-started`는 비공개 예제입니다. GitHub 모드로 저장된 콘텐츠는 Git 커밋 후 Vercel 재배포 시 반영됩니다.
+Payload의 Projects에서 제목, URL 이름, 연도, 분야, 대표 이미지와 상세 본문을 편집합니다. 초안은 공개 목록·상세·REST API에서 제외됩니다. Publish한 내용은 DB에서 바로 조회하므로 콘텐츠 편집 후 Git 커밋이나 재배포가 필요하지 않습니다.
 
-소형 이미지는 Keystatic 업로더로 `public/images/projects/`에 저장합니다. 대용량 이미지는 Supabase Dashboard → Storage → `portfolio-media`에 업로드하고, 복사한 Public URL을 CMS의 **Supabase 공개 이미지 URL**에 입력합니다. 이 URL은 Git 이미지보다 우선합니다. Keystatic 기본 업로더가 Supabase에 직접 업로드하지는 않습니다.
+공개 데이터의 Payload Local API 조회는 `overrideAccess: false`를 사용합니다. 사용자는 관리자용 단일 권한이며, 익명 사용자 등록·콘텐츠 수정은 허용하지 않습니다. 방문자용 회원가입은 없습니다.
 
-## 연결된 인프라
+## 최초 관리자 계정
 
+1. 로컬 `.env.local`에서 `PAYLOAD_ALLOW_FIRST_USER=true`로 설정합니다.
+2. `pnpm dev` 후 `/admin`에서 이메일과 비밀번호를 직접 입력해 첫 계정을 만듭니다.
+3. 생성 후 플래그를 `false`로 바꾸고 서버를 재시작합니다.
+
+Production은 이 플래그와 관계없이 첫 계정 생성 API를 차단합니다. Users collection hook에서도 차단하여 다른 API 경로를 통한 우회를 막습니다. 기존 관리자는 `/admin`에서 로그인하여 추가 관리자를 만들 수 있습니다. 이메일 전송은 아직 구성하지 않아 이메일 기반 비밀번호 재설정은 운영 준비 범위에서 별도로 설정해야 합니다.
+
+## Supabase와 마이그레이션
+
+- 프로젝트: https://supabase.com/dashboard/project/xmftoqesrlzihifymjxg
+- PostgreSQL 17 / Sydney (`ap-southeast-2`)
+- CMS 접속 role: `portfolio_cms` / schema: `payload`
+- pooler host: `aws-0-ap-southeast-2.pooler.supabase.com`
+
+기존 postgres 관리자 비밀번호를 변경하지 않고, CMS 스키마의 USAGE/CREATE와 DB CONNECT만 가진 로그인 role을 생성했습니다. 다른 role의 멤버십은 부여하지 않았습니다. Payload 테이블은 이 CMS role이 소유합니다. anon과 authenticated 역할에는 해당 스키마 사용 및 users 테이블 읽기 권한이 없음을 실제 쿼리로 확인했습니다. RLS는 현재 CMS 테이블에서 비활성화되어 있으므로 이 스키마를 Supabase Data API에 노출하거나 anon/authenticated 권한을 추가하지 마세요. 접근 제어는 Payload API에서 수행합니다.
+
+`certs/supabase-root.crt`는 Supabase Dashboard가 제공하는 공개 CA 인증서입니다. DB 클라이언트는 CA와 호스트명을 검증하며 Vercel 함수에도 인증서를 포함합니다. 인증서 만료일은 2031-04-26입니다.
+
+```sh
+pnpm cms:types
+pnpm cms:importmap
+pnpm cms:migrate:create change_name
+# 생성된 SQL을 검토한 후 명시적으로 적용
+pnpm cms:migrate
+```
+
+`DATABASE_URL`은 서버용 transaction pooler(6543), `DATABASE_MIGRATION_URL`은 마이그레이션용 session pooler(5432)입니다. 한 인스턴스의 연결 풀은 최대 2개입니다. 자동 개발 스키마 push는 껐습니다. Payload 마이그레이션은 `src/migrations/`, Supabase 기반 리소스 마이그레이션은 `supabase/migrations/`에서 관리합니다. 역할의 비밀번호는 코드 마이그레이션에 포함하지 않습니다.
+
+Supabase CLI의 로컬 스택(`pnpm db:start`)은 Docker 호환 런타임이 필요합니다. 현재 머신에는 Docker가 없어 해당 컨테이너 스택은 실행하지 않았습니다. 현재 개발은 연결된 원격 DB를 사용합니다. 로컬 DB로 바꿀 때는 별도 자격 증명과 스키마를 준비해야 합니다.
+
+## 이미지
+
+기존 `portfolio-media`는 공개 이미지 전용, 최대 20 MiB, JPEG/PNG/WebP/AVIF/GIF를 허용합니다. 비공개 원본을 업로드하지 마세요.
+
+기본 방법은 Supabase Dashboard → Storage에서 업로드하고 Public URL을 Payload Projects의 **Supabase 공개 이미지 URL**에 입력하는 것입니다. 이 URL이 Media 관계보다 우선합니다.
+
+Payload 관리자에서 직접 업로드하려면 Supabase S3 access key를 발급하고 아래 세 변수를 모두 설정해야 합니다.
+
+```text
+S3_ENDPOINT=https://xmftoqesrlzihifymjxg.supabase.co/storage/v1/s3
+S3_ACCESS_KEY_ID=
+S3_SECRET_ACCESS_KEY=
+```
+
+S3 adapter가 준비되면 인증된 관리자만 Media를 생성·수정·삭제할 수 있습니다. Vercel의 서버 요청 한도를 고려해 관리자 업로드는 4 MiB로 제한하며, 큰 이미지는 Dashboard와 URL 입력 방식을 사용합니다. S3 설정이 없을 때는 Media 쓰기를 차단하며 Vercel 로컬 파일시스템에 저장하지 않습니다. S3 자격 증명은 아직 발급하지 않았고 해당 업로드 동작은 미검증입니다.
+
+## 환경변수와 배포
+
+- Vercel 프로젝트: https://vercel.com/sunghoonthecheon/superbase
+- 사이트: https://superbase-xi.vercel.app
 - GitHub: https://github.com/sunghoonthecheon/superbase
-- Supabase: https://supabase.com/dashboard/project/xmftoqesrlzihifymjxg
-- Supabase API: https://xmftoqesrlzihifymjxg.supabase.co
-- Supabase region: Sydney (`ap-southeast-2`), PostgreSQL 17
-- Vercel: https://vercel.com/sunghoonthecheon/superbase
-- Vercel runtime: Node.js 24, Functions region `syd1`
-- 초기 배포: https://superbase-xi.vercel.app (`READY`, 기본 Vercel 배포 보호 유지)
+- Node.js 24 / Functions region `syd1`
 
-Vercel의 Git 연결은 `sunghoonthecheon/superbase`로 완료했습니다. 첫 배포는 검증된 로컬 소스를 Vercel에 직접 전달하여 생성했습니다. 현재 GitHub 연결이 저장소 쓰기를 403으로 거부하고 로컬 Git 로그인이 없어, 소스는 아직 원격 저장소에 업로드되지 않았습니다. 초기 커밋은 로컬 `main`에 있습니다. GitHub에 로그인된 터미널 또는 Git 클라이언트에서 다음을 실행하면 이후 push부터 자동 배포됩니다.
+`DATABASE_URL`과 `PAYLOAD_SECRET`은 서버 전용 비밀 값입니다. Vercel Production에 암호화 저장하며, 운영 DB 자격 증명은 Preview에 제공하지 않습니다. `DATABASE_MIGRATION_URL`은 로컬 마이그레이션에만 사용합니다. `PAYLOAD_PUBLIC_SERVER_URL`은 실제 관리자 도메인과 일치시켜야 CSRF 검증과 로그인 동작이 맞습니다. `NEXT_PUBLIC_` 변수에는 비밀 값을 넣지 마세요.
 
-```sh
-git push -u origin main
-```
+GitHub 저장소 접근과 Vercel Git 연결을 완료했습니다. 사용자가 Payload 운영 DB 연결과 환경변수 등록을 승인했으며, 검증된 Payload 전환 코드를 main에 반영하고 배포합니다. 관리자 계정 생성이 완료되어 로컬 초기 생성 허용 플래그는 false로 닫았습니다.
 
-GitHub Actions 워크플로도 이 push 이후 실행됩니다. 배포된 CMS는 GitHub App 인증 설정 전까지 비활성화했습니다.
+CI는 DB 비밀 값 없이 lint, 타입 검사, 접근 제어 테스트와 빌드를 실행합니다. 스키마 변경은 빌드 도중 자동 실행하지 않고 `cms:migrate`로 별도 적용합니다. 따라서 운영 마이그레이션을 먼저 검토·적용한 뒤 배포하세요.
 
-`portfolio-media` 버킷은 실제 Supabase 프로젝트에 생성했습니다. 최대 20 MiB, JPEG/PNG/WebP/AVIF/GIF를 허용합니다. 공개 이미지 전용이며 원본 비공개 자료를 넣지 마세요. 방문자/일반 로그인 사용자의 업로드·수정·삭제 정책은 없습니다. 초기 업로드는 Dashboard에서 수행합니다. 애플리케이션 테이블과 방문자 인증은 아직 필요하지 않아 만들지 않았습니다.
+현재 실행 환경의 Turbopack 내부 포트 제한 때문에 개발·빌드는 Webpack을 사용합니다. 에이전트 번들 Node에서 SWC 서명 오류가 발생하면 표준 Node.js 24 실행 경로를 사용하세요.
 
-마이그레이션은 `supabase/migrations/20261202111513_create_portfolio_media.sql`에 보관하며 원격 적용 버전과 일치합니다.
-
-## 로컬 Supabase
-
-Supabase CLI는 devDependency로 설치되어 있습니다. 로컬 스택 실행에는 Docker 호환 컨테이너 런타임이 필요합니다.
-
-```sh
-pnpm db:start
-pnpm db:status
-pnpm db:stop
-```
-
-로컬 API를 사용할 때 `.env.local`의 Supabase URL/공개 키를 `db:status`가 보여주는 로컬 값으로 바꾸세요. 원격 프로젝트 사용 시 로컬 DB를 실행할 필요는 없습니다.
-
-```sh
-pnpm exec supabase login
-pnpm db:link
-pnpm db:push # dry-run만 수행
-# 검토 후 실제 마이그레이션 반영:
-pnpm exec supabase db push
-```
-
-`pnpm db:reset`은 로컬 DB를 재생성합니다. `pnpm db:types`는 로컬 DB 타입을 생성합니다. 현재 SDK는 공개 미디어 용도이며, Supabase Auth가 필요해지면 SSR 세션 처리와 접근 정책을 함께 추가하세요.
-
-## Vercel 환경변수
-
-| 변수 | 개발 | Preview / Production |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | 연결된 URL | Vercel에 등록됨 |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `.env.local` | Vercel에 암호화 등록됨 |
-| `NEXT_PUBLIC_SITE_URL` | `http://127.0.0.1:3000` | 최종 도메인 설정 시 등록 |
-| `NEXT_PUBLIC_KEYSTATIC_MODE` | `local` | GitHub App 연결 전 `disabled`, 연결 후 `github` |
-| `NEXT_PUBLIC_KEYSTATIC_GITHUB_APP_SLUG` | GitHub App 설정 시 | GitHub App slug |
-| `KEYSTATIC_GITHUB_CLIENT_ID` | GitHub App 설정 시 | GitHub App client ID |
-| `KEYSTATIC_GITHUB_CLIENT_SECRET` | GitHub App 설정 시 | 암호화 환경변수 |
-| `KEYSTATIC_SECRET` | GitHub App 설정 시 | 암호화 환경변수 |
-
-`NEXT_PUBLIC_SITE_URL`은 향후 canonical/OG URL에 사용할 자리이며 현재 렌더링에 사용하지 않습니다. Supabase secret/service-role 키는 이 사이트에 필요하지 않습니다. 비밀키에 `NEXT_PUBLIC_` 접두사를 붙이지 마세요.
-
-## 배포 환경의 Keystatic 활성화
-
-로컬 파일 편집은 개발 머신에서만 허용합니다. 배포 환경에서 `local` 모드를 설정하면 CMS UI와 API가 404로 차단됩니다. GitHub 모드도 필수 인증 값이 없으면 차단되며 공개 사이트는 정상 동작합니다.
-
-1. `.env.local`에서 `NEXT_PUBLIC_KEYSTATIC_MODE=github`로 변경한 후 개발 서버를 재시작합니다.
-2. `http://127.0.0.1:3000/keystatic`에서 GitHub App 연결 안내에 따라 `sunghoonthecheon/superbase` 저장소에 App을 설치합니다. 로컬 개발에서는 인증 값이 없을 때 초기 설정 화면을 사용할 수 있습니다.
-3. 생성된 GitHub App client ID, client secret, Keystatic secret, App slug를 Vercel 환경변수에도 등록합니다. 비밀 값은 암호화 변수로 보관합니다.
-4. GitHub App의 callback URL에 `https://<최종도메인>/api/keystatic/github/oauth/callback`을 추가합니다. 자동 Preview 주소마다 callback을 관리하기보다 고정된 CMS 도메인을 권장합니다.
-5. Vercel의 `NEXT_PUBLIC_KEYSTATIC_MODE`를 `github`로 변경하고 재배포합니다. 로컬 파일 편집을 계속하려면 로컬 값은 다시 `local`로 바꿉니다.
-
-공식 가이드: [Keystatic Next.js](https://keystatic.com/docs/installation-next-js), [GitHub mode](https://keystatic.com/docs/github-mode), [Supabase Storage](https://supabase.com/docs/guides/storage/buckets/fundamentals), [Vercel Node.js](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions).
-
-## CI와 개발 지침
-
-GitHub Actions는 main push 및 PR에서 lint, 타입 검사, CMS 접근 모드 테스트와 프로덕션 빌드를 실행합니다. Vercel 배포는 GitHub 연결을 사용합니다. CI는 Supabase secret이나 DB 쓰기 권한 없이 실행됩니다. 프로젝트 작업 지침은 `AGENTS.md`에 있습니다.
-
-에이전트 번들 Node에서 네이티브 SWC 서명 오류가 발생하면 표준 Node.js 24 실행 경로를 사용하세요. 현재 실행 환경에서 Turbopack의 내부 CSS 작업용 포트 바인딩이 차단되어 개발·빌드 명령은 검증 가능한 Webpack을 사용합니다. 일반 개발 머신에서 Turbopack을 사용하려면 `pnpm exec next dev` / `pnpm exec next build`로 전환할 수 있습니다.
+공식 문서: [Payload 설치](https://payloadcms.com/docs/getting-started/installation), [Postgres adapter](https://payloadcms.com/docs/database/postgres), [Storage adapters](https://payloadcms.com/docs/upload/storage-adapters), [Supabase DB 연결](https://supabase.com/docs/guides/database/connecting-to-postgres).

@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+.pnpm-store/
+.env*
+!.env.example
+.vercel/
+*.tsbuildinfo
+.DS_Store
+coverage/
+media/
+supabase/.temp/
+supabase/.branches/
+.superpowers/
+*.log
